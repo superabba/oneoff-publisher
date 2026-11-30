@@ -1,0 +1,29 @@
+{
+  "image_urls": [
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/frame_01.jpg",
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/frame_02.jpg",
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/frame_03.jpg",
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/frame_04.jpg",
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/frame_05.jpg",
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/frame_06.jpg"
+  ],
+  "video_urls": [
+    "https://cdn.jsdelivr.net/gh/superabba/oneoff-publisher@0a7006b948b12da0c276f02be43def26a281dd28/media/bf7caa24/reel.mp4",
+    "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/reel.mp4"
+  ],
+  "reel_cover_url": "https://raw.githubusercontent.com/superabba/oneoff-publisher/data/media/bf7caa24/reel_cover.jpg",
+  "posts": {
+    "reels": {
+      "media_id": "18419292625091308",
+      "permalink": "https://www.instagram.com/reel/DgWL_DpsdnV/"
+    },
+    "threads": {
+      "media_id": "18019197674970392",
+      "permalink": "https://www.threads.com/@economypub/post/DgWMHVEGm1O"
+    },
+    "youtube": {
+      "media_id": "OrTMp2oZgMM",
+      "permalink": "https://youtube.com/shorts/OrTMp2oZgMM"
+    }
+  }
+}
