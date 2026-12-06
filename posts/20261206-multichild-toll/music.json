@@ -1,0 +1,18 @@
+{
+  "mood": "warm",
+  "source": "library",
+  "track": {
+    "file": "warm/jason-shaw-running-waters.m4a",
+    "mood": "warm",
+    "title": "RUNNING WATERS",
+    "artist": "Jason Shaw",
+    "license": "CC-BY 3.0",
+    "attribution": true,
+    "url": "http://freemusicarchive.org/music/Jason_Shaw/Audionautix_Acoustic/RUNNING_WATERS______________2-46",
+    "artist_url": "http://freemusicarchive.org/music/Jason_Shaw/",
+    "source": "FMA (Hugging Face benjamin-paine/free-music-archive-full) 315:107",
+    "start": 0.0,
+    "seconds": 70
+  },
+  "credit": "🎵 RUNNING WATERS - Jason Shaw (CC BY 3.0, 편집) http://freemusicarchive.org/music/Jason_Shaw/Audionautix_Acoustic/RUNNING_WATERS______________2-46"
+}
