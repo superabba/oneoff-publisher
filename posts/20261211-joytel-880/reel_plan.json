@@ -1,0 +1,39 @@
+{
+  "fps": 30,
+  "duration": 39.0,
+  "narration": true,
+  "scenes": [
+    {
+      "start": 0.0,
+      "seconds": 5.1
+    },
+    {
+      "start": 5.1,
+      "seconds": 6.67
+    },
+    {
+      "start": 11.77,
+      "seconds": 6.81
+    },
+    {
+      "start": 18.57,
+      "seconds": 5.97
+    },
+    {
+      "start": 24.53,
+      "seconds": 5.85
+    },
+    {
+      "start": 30.37,
+      "seconds": 8.63
+    }
+  ],
+  "frames": [
+    3.31,
+    9.44,
+    16.2,
+    22.45,
+    28.33,
+    35.97
+  ]
+}
