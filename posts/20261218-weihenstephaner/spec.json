@@ -1,0 +1,35 @@
+{
+  "id": "20261218-weihenstephaner",
+  "title": "이마트 바이엔슈테판 3병 9,900원, 12월 30일까지",
+  "caption": "이마트 바이엔슈테판 3병 9,900원, 12월 30일까지예요 🍺\n비투스, 둔켈, 크리스탈, 헤페바이스 4종 중 3병 골라 담으면 9,900원이에요.\n\n#이마트 #바이엔슈테판 #수입맥주 #맥주행사 #비투스",
+  "threads": "이마트 바이엔슈테판 3병 9,900원, 12월 30일까지예요 🍺\n\n#이마트 #바이엔슈테판",
+  "platforms": ["reels", "threads", "youtube"],
+  "handle": "@economypub",
+  "theme": {"bg": "#F2B01E", "ink": "#2B1B0E", "accent": "#B3261E", "card": "#FFF8E7"},
+  "music": "none",
+  "scenes": [
+    {"blocks": [
+      {"type": "label", "text": "이마트 맥주 행사 · 12월 30일까지"},
+      {"type": "headline", "text": "3병 [9,900원]", "size": 150},
+      {"type": "text", "text": "바이엔슈테판", "size": 84},
+      {"type": "pill", "text": "비투스 · 둔켈 · 크리스탈 · 헤페바이스", "size": 44}
+    ]},
+    {"blocks": [
+      {"type": "label", "text": "4종 중 골라 담기"},
+      {"type": "headline", "text": "3병 [9,900원]", "size": 130},
+      {"type": "card", "lines": ["비투스", "둔켈", "크리스탈", "헤페바이스"], "size": 64}
+    ]},
+    {"blocks": [
+      {"type": "label", "text": "비투스만 담으면"},
+      {"type": "headline", "text": "1병 [7,700원]", "size": 130},
+      {"type": "text", "text": "3병이면 23,100원어치", "size": 72},
+      {"type": "pill", "text": "9,900원에 사는 셈", "style": "accent", "size": 56}
+    ]},
+    {"blocks": [
+      {"type": "label", "text": "연말 홈파티 맥주"},
+      {"type": "headline", "text": "[12월 30일] 전", "size": 130},
+      {"type": "text", "text": "이마트에서 확인해 보세요", "size": 72},
+      {"type": "pill", "text": "자세한 정리 · 네이버 블로그 '경제주막'", "style": "accent", "size": 40}
+    ]}
+  ]
+}
