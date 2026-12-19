@@ -1,0 +1,91 @@
+# 이미 만들어진 영상(공개 https 주소)을 유튜브로만 올리는 일회성 워크플로.
+# 업리카 유튜브 한도가 막혔을 때의 대체 경로. 영상은 저장소에 커밋하지 않는다.
+# 유튜브 채널 이름이 expect_channel과 다르면 올리지 않고 멈춘다 (엉뚱한 채널 방지).
+name: 유튜브만 올리기 (영상 주소)
+
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "data 브랜치 posts/ 아래 폴더 이름 (spec.json 있어야 함)"
+        required: true
+      video_url:
+        description: "영상 파일의 공개 https 주소"
+        required: true
+      expect_channel:
+        description: "올라갈 유튜브 채널 이름 (다르면 중단)"
+        required: true
+        default: "슈퍼아빠"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oneoff-${{ inputs.post }}
+  cancel-in-progress: false
+
+jobs:
+  youtube:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATA_BRANCH: data
+      POST_DIR: ${{ github.workspace }}/data/posts/${{ inputs.post }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID || vars.YOUTUBE_CHANNEL_ID }}
+      YOUTUBE_PRIVACY: ${{ secrets.YOUTUBE_PRIVACY || vars.YOUTUBE_PRIVACY }}
+      EXPECT_CHANNEL: ${{ inputs.expect_channel }}
+      VIDEO_URL: ${{ inputs.video_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
+
+      - name: 올라갈 채널 확인
+        run: |
+          python - <<'PY'
+          import os, sys
+          from oneoff.youtube import YouTubePublisher
+          p = YouTubePublisher(os.environ["YOUTUBE_CLIENT_ID"], os.environ["YOUTUBE_CLIENT_SECRET"],
+                               os.environ["YOUTUBE_REFRESH_TOKEN"], "", "public")
+          cid, title = p.my_channel()
+          print(f"인증된 유튜브 채널: {title} ({cid})")
+          if title.strip() != os.environ["EXPECT_CHANNEL"].strip():
+              print(f"::error::채널이 '{os.environ['EXPECT_CHANNEL']}'가 아니라 '{title}'입니다 — 올리지 않고 멈춥니다")
+              sys.exit(1)
+          PY
+
+      - name: data 브랜치 준비 + 영상 받기
+        run: |
+          git config --global user.name "oneoff-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin "$DATA_BRANCH:$DATA_BRANCH"
+          git worktree add data "$DATA_BRANCH"
+          test -f "$POST_DIR/spec.json" || { echo "::error::posts/${{ inputs.post }}/spec.json이 없습니다"; exit 1; }
+          case "$VIDEO_URL" in https://*) ;; *) echo "::error::https 주소만 가능"; exit 1;; esac
+          curl -fsSL --max-time 600 -o "$POST_DIR/reel.mp4" "$VIDEO_URL"
+          ls -l "$POST_DIR/reel.mp4"
+          python -m oneoff check "$POST_DIR"
+
+      - name: 유튜브 게시
+        run: python -m oneoff publish "$POST_DIR" --platforms youtube --log "${{ github.workspace }}/data/log.jsonl"
+
+      - name: 결과 저장 (data 브랜치, 영상 제외)
+        if: always()
+        working-directory: data
+        run: |
+          rm -f "posts/${{ inputs.post }}/reel.mp4"
+          git add -A
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "oneoff: ${{ inputs.post }} youtube-from-url #${{ github.run_number }}"
+          for i in 1 2 3; do
+            git fetch origin "$DATA_BRANCH" && git rebase FETCH_HEAD && git push origin "HEAD:$DATA_BRANCH" && exit 0
+            sleep $((i * 5))
+          done
+          echo "::error::data 브랜치 푸시 실패"; exit 1
