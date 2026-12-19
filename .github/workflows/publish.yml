@@ -43,6 +43,13 @@ jobs:
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID || vars.YOUTUBE_CHANNEL_ID }}
       YOUTUBE_PRIVACY: ${{ secrets.YOUTUBE_PRIVACY || vars.YOUTUBE_PRIVACY }}
+      # 슈퍼아빠 계정 (spec.json의 "account": "superabba"일 때만 쓰임, 경제주막 값으로 대신하지 않음)
+      SUPERABBA_IG_USER_ID: ${{ secrets.SUPERABBA_IG_USER_ID }}
+      SUPERABBA_IG_ACCESS_TOKEN: ${{ secrets.SUPERABBA_IG_ACCESS_TOKEN }}
+      SUPERABBA_THREADS_USER_ID: ${{ secrets.SUPERABBA_THREADS_USER_ID }}
+      SUPERABBA_THREADS_ACCESS_TOKEN: ${{ secrets.SUPERABBA_THREADS_ACCESS_TOKEN }}
+      SUPERABBA_YOUTUBE_REFRESH_TOKEN: ${{ secrets.SUPERABBA_YOUTUBE_REFRESH_TOKEN }}
+      SUPERABBA_YOUTUBE_CHANNEL_ID: ${{ secrets.SUPERABBA_YOUTUBE_CHANNEL_ID || vars.SUPERABBA_YOUTUBE_CHANNEL_ID }}
       # 게시용 파일 호스팅: 이 (공개) 저장소의 data 브랜치 media/
       GITHUB_TOKEN: ${{ github.token }}
       GITHUB_REPO: ${{ github.repository }}

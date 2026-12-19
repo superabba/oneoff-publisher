@@ -90,13 +90,15 @@ class YouTubePublisher:
     needs_video_file = True  # 로컬 reel.mp4 파일을 직접 올린다
 
     def __init__(self, client_id: str, client_secret: str, refresh_token: str, channel_id: str = "",
-                 privacy: str = "private", category: str = "27", synthetic: bool = False):
+                 privacy: str = "private", category: str = "27", synthetic: bool = False,
+                 channel_title: str = ""):
         if not (client_id and client_secret and refresh_token):
             raise ValueError("YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN이 필요합니다")
         if privacy not in {"public", "unlisted", "private"}:
             raise ValueError(f"YOUTUBE_PRIVACY는 public/unlisted/private 중 하나여야 합니다: {privacy}")
         self.client_id, self.client_secret, self.refresh_token = client_id, client_secret, refresh_token
         self.channel_id, self.privacy, self.category, self.synthetic = channel_id, privacy, category, synthetic
+        self.channel_title = channel_title  # 채널 ID가 없을 때 이름으로 확인
         self._token = ""
 
     def _headers(self) -> dict:
@@ -125,6 +127,10 @@ class YouTubePublisher:
         if self.channel_id and channel_id != self.channel_id:
             raise PublishError(
                 f"인증된 채널({channel_title}, {channel_id})이 YOUTUBE_CHANNEL_ID({self.channel_id})와 달라 올리지 않았습니다"
+            )
+        if self.channel_title and not self.channel_id and channel_title != self.channel_title:
+            raise PublishError(
+                f"인증된 채널 이름('{channel_title}')이 기대한 '{self.channel_title}'와 달라 올리지 않았습니다"
             )
         meta = build_metadata(assets.get("title") or "", caption, assets.get("hashtags") or [],
                               self.category, self.privacy, self.synthetic)

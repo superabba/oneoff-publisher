@@ -29,19 +29,40 @@ def env(name: str, default: str = "") -> str:
     return os.environ.get(name, "").strip() or default
 
 
-def make_publishers(platforms: list[str], privacy: str) -> list:
+def account_env(account: str):
+    """계정별 환경변수 읽기.
+
+    economypub(기본)은 기존 이름(IG_USER_ID …)을, superabba는 SUPERABBA_ 접두사 이름만 읽는다.
+    superabba 값이 비어 있어도 economypub 값으로 대신 올리지 않는다 (계정이 섞이면 안 됨).
+    구글 OAuth 클라이언트(YOUTUBE_CLIENT_ID/SECRET)는 앱이라 두 계정이 같이 쓴다.
+    """
+    prefix = "" if account == "economypub" else "SUPERABBA_"
+
+    def get(name: str, default: str = "") -> str:
+        return env(prefix + name, default)
+
+    return get
+
+
+def make_publishers(platforms: list[str], privacy: str, account: str = "economypub") -> list:
+    get = account_env(account)
     pubs = []
     for p in platforms:
         if p == "reels":
-            pubs.append(ReelsPublisher(env("IG_USER_ID"), env("IG_ACCESS_TOKEN"), IG_BASE))
+            pubs.append(ReelsPublisher(get("IG_USER_ID"), get("IG_ACCESS_TOKEN"), IG_BASE))
         elif p == "threads":
-            pubs.append(ThreadsPublisher(env("THREADS_USER_ID"), env("THREADS_ACCESS_TOKEN"), THREADS_BASE))
+            pubs.append(ThreadsPublisher(get("THREADS_USER_ID"), get("THREADS_ACCESS_TOKEN"), THREADS_BASE))
         elif p == "youtube":
             from .youtube import YouTubePublisher
 
+            channel_id = get("YOUTUBE_CHANNEL_ID")
+            channel_title = ""
+            if account == "superabba" and not channel_id:
+                # 채널 ID를 안 넣었으면 채널 이름으로라도 확인한다 (엉뚱한 채널에 올리는 것 방지)
+                channel_title = env("SUPERABBA_YOUTUBE_CHANNEL_TITLE", "슈퍼아빠")
             pubs.append(YouTubePublisher(
-                env("YOUTUBE_CLIENT_ID"), env("YOUTUBE_CLIENT_SECRET"), env("YOUTUBE_REFRESH_TOKEN"),
-                env("YOUTUBE_CHANNEL_ID"), privacy, env("YOUTUBE_CATEGORY", "27"), False,
+                env("YOUTUBE_CLIENT_ID"), env("YOUTUBE_CLIENT_SECRET"), get("YOUTUBE_REFRESH_TOKEN"),
+                channel_id, privacy, env("YOUTUBE_CATEGORY", "27"), False, channel_title=channel_title,
             ))
     return pubs
 
@@ -73,7 +94,7 @@ def publish(spec: Spec, platforms: list[str] | None = None, publishers=None, hos
 
     platforms = platforms or spec.platforms
     privacy = spec.youtube_privacy or env("YOUTUBE_PRIVACY", "public")
-    pubs = publishers if publishers is not None else make_publishers(platforms, privacy)
+    pubs = publishers if publishers is not None else make_publishers(platforms, privacy, spec.account)
     pending = [p for p in pubs if p.name not in meta.get("posts", {})]
     if not pending:
         log.info("모든 플랫폼에 이미 게시됨")

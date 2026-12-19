@@ -33,6 +33,11 @@ THREADS_MAX = 500
 YT_TITLE_MAX = 100
 
 
+DEFAULT_ACCOUNT = "economypub"
+ACCOUNTS = ("economypub", "superabba")
+ACCOUNT_HANDLES = {"economypub": "@economypub", "superabba": "@super_abba_"}
+
+
 class SpecError(ValueError):
     pass
 
@@ -66,6 +71,7 @@ class Spec:
     platforms: list[str] = field(default_factory=lambda: list(PLATFORMS))
     theme: dict = field(default_factory=lambda: dict(DEFAULT_THEME))
     handle: str = "@economypub"
+    account: str = "economypub"  # 게시 계정: economypub(경제주막, 기본) | superabba(슈퍼아빠)
     music: str = MUSIC_AUTO
     music_track: str = ""  # 곡 라이브러리에서 직접 지정 ("bright/xxx.m4a"), "synth"면 합성
     youtube_privacy: str = ""  # 비우면 YOUTUBE_PRIVACY 시크릿/변수(없으면 public)
@@ -150,10 +156,14 @@ def load(folder: Path) -> Spec:
     if not re.fullmatch(r"[+-]\d{1,2}%", rate):
         raise SpecError('voice_rate는 "+10%" 같은 형식입니다 (-50% ~ +50%)')
 
+    account = str(raw.get("account") or DEFAULT_ACCOUNT).strip().lower()
+    if account not in ACCOUNTS:
+        raise SpecError(f"account는 {'/'.join(ACCOUNTS)} 중 하나 (받은 값: {account})")
+
     return Spec(
         id=raw["id"], title=raw["title"].strip(), caption=raw["caption"].strip(),
         threads=raw["threads"].strip(), scenes=scenes, folder=folder, platforms=platforms,
-        theme=theme, handle=raw.get("handle", "@economypub"), music=music,
+        theme=theme, handle=raw.get("handle", ACCOUNT_HANDLES[account]), account=account, music=music,
         music_track=str(raw.get("music_track") or "").strip(),
         youtube_privacy=privacy, voice=str(raw.get("voice") or "ko-KR-SunHiNeural").strip(), voice_rate=rate,
     )

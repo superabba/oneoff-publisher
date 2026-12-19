@@ -305,3 +305,79 @@ def test_blogimg_hero_and_body_modes(tmp_path):
     im.save(p)
     assert main(["blogimg", str(p), "--hero"]) == 0 and Image.open(tmp_path / "slide_hero.jpg").size == (1080, 1080)
     assert main(["blogimg", str(p), "--body"]) == 0 and Image.open(tmp_path / "slide_body.jpg").size == (1080, 1350)
+
+
+# ---------------------------------------------------------------- 계정 선택 (economypub / superabba)
+
+IG_NAMES = ("IG_USER_ID", "IG_ACCESS_TOKEN", "THREADS_USER_ID", "THREADS_ACCESS_TOKEN", "YOUTUBE_REFRESH_TOKEN",
+            "YOUTUBE_CHANNEL_ID")
+
+
+def _set_env(monkeypatch, prefix, tag):
+    for n in IG_NAMES:
+        monkeypatch.setenv(prefix + n, f"{tag}-{n}")
+    monkeypatch.setenv("YOUTUBE_CLIENT_ID", "cid")
+    monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "csec")
+
+
+def _clear_env(monkeypatch):
+    for n in IG_NAMES:
+        monkeypatch.delenv(n, raising=False)
+        monkeypatch.delenv("SUPERABBA_" + n, raising=False)
+    monkeypatch.delenv("SUPERABBA_YOUTUBE_CHANNEL_TITLE", raising=False)
+
+
+def test_account_defaults_to_economypub_and_sets_handle(post):
+    s = specmod.load(post)
+    assert s.account == "economypub" and s.handle == "@economypub"
+    raw = json.loads((post / "spec.json").read_text(encoding="utf-8"))
+    raw.pop("handle", None)
+    raw["account"] = "superabba"
+    (post / "spec.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    s = specmod.load(post)
+    assert s.account == "superabba" and s.handle == "@super_abba_"
+
+
+def test_unknown_account_rejected(post):
+    raw = json.loads((post / "spec.json").read_text(encoding="utf-8"))
+    raw["account"] = "somebody"
+    (post / "spec.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(specmod.SpecError):
+        specmod.load(post)
+
+
+def test_each_account_reads_only_its_own_credentials(monkeypatch):
+    from oneoff.publish import make_publishers
+
+    _clear_env(monkeypatch)
+    _set_env(monkeypatch, "", "eco")
+    _set_env(monkeypatch, "SUPERABBA_", "sup")
+    eco = {p.name: p for p in make_publishers(["reels", "threads", "youtube"], "public", "economypub")}
+    sup = {p.name: p for p in make_publishers(["reels", "threads", "youtube"], "public", "superabba")}
+    assert eco["reels"].user_id == "eco-IG_USER_ID" and sup["reels"].user_id == "sup-IG_USER_ID"
+    assert eco["threads"].api.token == "eco-THREADS_ACCESS_TOKEN" and sup["threads"].api.token == "sup-THREADS_ACCESS_TOKEN"
+    assert eco["youtube"].refresh_token == "eco-YOUTUBE_REFRESH_TOKEN"
+    assert sup["youtube"].refresh_token == "sup-YOUTUBE_REFRESH_TOKEN" and sup["youtube"].channel_id == "sup-YOUTUBE_CHANNEL_ID"
+
+
+def test_superabba_never_falls_back_to_economypub_credentials(monkeypatch):
+    from oneoff.publish import make_publishers
+
+    _clear_env(monkeypatch)
+    _set_env(monkeypatch, "", "eco")  # 경제주막 값만 있고 SUPERABBA_ 값은 없음
+    for plat in ("reels", "threads", "youtube"):
+        with pytest.raises(ValueError):
+            make_publishers([plat], "public", "superabba")
+
+
+def test_superabba_youtube_without_channel_id_checks_title(monkeypatch):
+    from oneoff.publish import make_publishers
+
+    _clear_env(monkeypatch)
+    _set_env(monkeypatch, "SUPERABBA_", "sup")
+    monkeypatch.delenv("SUPERABBA_YOUTUBE_CHANNEL_ID")
+    yt = make_publishers(["youtube"], "public", "superabba")[0]
+    assert yt.channel_id == "" and yt.channel_title == "슈퍼아빠"
+    monkeypatch.setattr(yt, "my_channel", lambda: ("UC1", "경제주막"))
+    with pytest.raises(PublishError):
+        yt.publish({"video_path": __file__}, "x")
