@@ -17,7 +17,7 @@ from pathlib import Path
 from .hosting import GitHubHost
 from .frames import images_for_threads
 from .publishers import ReelsPublisher, ThreadsPublisher
-from .spec import IG_CAPTION_MAX, THREADS_MAX, Spec, hashtags
+from .spec import DEFAULT_ACCOUNT, IG_CAPTION_MAX, THREADS_MAX, Spec, hashtags
 
 log = logging.getLogger(__name__)
 
@@ -60,8 +60,10 @@ def make_publishers(platforms: list[str], privacy: str, account: str = "economyp
             if account == "superabba" and not channel_id:
                 # 채널 ID를 안 넣었으면 채널 이름으로라도 확인한다 (엉뚱한 채널에 올리는 것 방지)
                 channel_title = env("SUPERABBA_YOUTUBE_CHANNEL_TITLE", "슈퍼아빠")
+            # 구글 OAuth 앱: 계정 전용 클라이언트가 있으면 그것, 없으면 공용(앱이라 계정과 무관)
             pubs.append(YouTubePublisher(
-                env("YOUTUBE_CLIENT_ID"), env("YOUTUBE_CLIENT_SECRET"), get("YOUTUBE_REFRESH_TOKEN"),
+                get("YOUTUBE_CLIENT_ID") or env("YOUTUBE_CLIENT_ID"),
+                get("YOUTUBE_CLIENT_SECRET") or env("YOUTUBE_CLIENT_SECRET"), get("YOUTUBE_REFRESH_TOKEN"),
                 channel_id, privacy, env("YOUTUBE_CATEGORY", "27"), False, channel_title=channel_title,
             ))
     return pubs
@@ -92,6 +94,15 @@ def publish(spec: Spec, platforms: list[str] | None = None, publishers=None, hos
     def save():
         meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # 한 게시물은 한 계정에만: 이미 다른 계정으로 일부가 올라갔으면 중단한다 (경제주막·슈퍼아빠로 나뉘면 안 됨)
+    posted_account = meta.get("account") or (DEFAULT_ACCOUNT if meta.get("posts") else "")
+    if posted_account and posted_account != spec.account:
+        raise ValueError(
+            f"이 게시물은 이미 {posted_account} 계정으로 일부 게시됐는데 spec.json의 account는 {spec.account}입니다 — "
+            "계정을 되돌리거나 새 게시물(새 id)로 올리세요"
+        )
+    meta["account"] = spec.account
+
     platforms = platforms or spec.platforms
     privacy = spec.youtube_privacy or env("YOUTUBE_PRIVACY", "public")
     pubs = publishers if publishers is not None else make_publishers(platforms, privacy, spec.account)
@@ -101,6 +112,14 @@ def publish(spec: Spec, platforms: list[str] | None = None, publishers=None, hos
         return meta, []
 
     reel, cover = folder / "reel.mp4", folder / "reel_cover.jpg"
+    made = folder / "render_account.json"
+    if made.exists():
+        info = json.loads(made.read_text(encoding="utf-8"))
+        if info.get("account") != spec.account or info.get("handle") != spec.handle:
+            raise ValueError(
+                f"reel.mp4는 {info.get('account')}({info.get('handle')})로 만든 영상인데 지금 spec은 "
+                f"{spec.account}({spec.handle})입니다 — action을 render-publish로 다시 만들어 올리세요"
+            )
     slides = images_for_threads(folder)  # 영상 장면 캡처(frame_*.jpg)가 있으면 그것, 없으면 슬라이드
     if any(getattr(p, "needs_video", False) or getattr(p, "needs_video_file", False) for p in pending):
         if not reel.exists():

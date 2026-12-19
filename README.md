@@ -74,7 +74,7 @@ GitHub에서: Actions → **일회성 발행** → Run workflow → `post`에 �
   "platforms": ["reels", "threads", "youtube"],
   "youtube_privacy": "public",           // 선택. 비우면 YOUTUBE_PRIVACY 시크릿, 그것도 없으면 public
   "account": "economypub",               // 선택. 게시 계정: economypub(기본) | superabba(슈퍼아빠, 핸들 자동 @super_abba_)
-  "handle": "@economypub",
+  "handle": "@economypub",               // 선택. 생략하면 account에 맞게 자동. account와 다른 계정의 핸들이면 오류
   "theme": {"bg": "#FFD60A", "ink": "#111111", "accent": "#E22028", "card": "#FFFFFF"},
   "music": "auto",                       // 배경음악 분위기 (아래), none=무음
   "scenes": [

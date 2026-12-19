@@ -381,3 +381,102 @@ def test_superabba_youtube_without_channel_id_checks_title(monkeypatch):
     monkeypatch.setattr(yt, "my_channel", lambda: ("UC1", "경제주막"))
     with pytest.raises(PublishError):
         yt.publish({"video_path": __file__}, "x")
+
+
+# ---------------------------------------------------------------- 계정 비혼용 보강 (리뷰 반영)
+
+def _as_superabba(post, **extra):
+    raw = json.loads((post / "spec.json").read_text(encoding="utf-8"))
+    raw["account"] = "superabba"
+    raw.pop("handle", None)
+    raw.update(extra)
+    (post / "spec.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    return specmod.load(post)
+
+
+def test_handle_of_other_account_is_rejected(post):
+    raw = json.loads((post / "spec.json").read_text(encoding="utf-8"))
+    raw["account"] = "superabba"
+    raw["handle"] = "@economypub"
+    (post / "spec.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(specmod.SpecError):
+        specmod.load(post)
+    raw["handle"] = "@super_abba_"
+    (post / "spec.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    assert specmod.load(post).handle == "@super_abba_"
+
+
+def test_publish_passes_account_to_make_publishers(post, monkeypatch):
+    import oneoff.publish as pub
+
+    _fake_outputs(post)
+    seen = {}
+
+    def fake(platforms, privacy, account="economypub"):
+        seen["account"] = account
+        return [FakePub("reels", needs_video=True)]
+
+    monkeypatch.setattr(pub, "make_publishers", fake)
+    s = _as_superabba(post)
+    pub.publish(s, host=FakeHost())
+    assert seen["account"] == "superabba"
+
+
+def test_changing_account_after_partial_publish_is_refused(post):
+    _fake_outputs(post)
+    s = specmod.load(post)  # economypub
+    publish(s, publishers=[FakePub("reels", needs_video=True), FakePub("threads", fail=True)], host=FakeHost())
+    assert json.loads((post / "published.json").read_text(encoding="utf-8"))["account"] == "economypub"
+    s2 = _as_superabba(post)
+    with pytest.raises(ValueError):
+        publish(s2, publishers=[FakePub("reels", needs_video=True), FakePub("threads")], host=FakeHost())
+
+
+def test_old_published_json_without_account_counts_as_economypub(post):
+    _fake_outputs(post)
+    (post / "published.json").write_text(json.dumps({"posts": {"reels": {"media_id": "1"}}}), encoding="utf-8")
+    s2 = _as_superabba(post)
+    with pytest.raises(ValueError):
+        publish(s2, publishers=[FakePub("threads")], host=FakeHost())
+
+
+def test_reel_made_for_other_account_must_be_rerendered(post):
+    _fake_outputs(post)
+    (post / "render_account.json").write_text(json.dumps({"account": "economypub", "handle": "@economypub"}))
+    s2 = _as_superabba(post)
+    with pytest.raises(ValueError):
+        publish(s2, publishers=[FakePub("reels", needs_video=True)], host=FakeHost())
+
+
+def test_economypub_does_not_use_superabba_values(monkeypatch):
+    from oneoff.publish import make_publishers
+
+    _clear_env(monkeypatch)
+    _set_env(monkeypatch, "SUPERABBA_", "sup")  # 슈퍼아빠 값만 있음
+    for plat in ("reels", "threads", "youtube"):
+        with pytest.raises(ValueError):
+            make_publishers([plat], "public", "economypub")
+
+
+def test_whitespace_only_superabba_value_counts_as_empty(monkeypatch):
+    from oneoff.publish import make_publishers
+
+    _clear_env(monkeypatch)
+    _set_env(monkeypatch, "", "eco")
+    monkeypatch.setenv("SUPERABBA_IG_USER_ID", "   ")
+    monkeypatch.setenv("SUPERABBA_IG_ACCESS_TOKEN", "tok")
+    with pytest.raises(ValueError):
+        make_publishers(["reels"], "public", "superabba")
+
+
+def test_superabba_youtube_uses_own_client_when_given_else_shared(monkeypatch):
+    from oneoff.publish import make_publishers
+
+    _clear_env(monkeypatch)
+    _set_env(monkeypatch, "SUPERABBA_", "sup")
+    yt = make_publishers(["youtube"], "public", "superabba")[0]
+    assert yt.client_id == "cid"  # 공용
+    monkeypatch.setenv("SUPERABBA_YOUTUBE_CLIENT_ID", "own-cid")
+    monkeypatch.setenv("SUPERABBA_YOUTUBE_CLIENT_SECRET", "own-sec")
+    yt = make_publishers(["youtube"], "public", "superabba")[0]
+    assert (yt.client_id, yt.client_secret) == ("own-cid", "own-sec")
