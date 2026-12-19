@@ -1,6 +1,6 @@
 ---
 name: oneoff-publish
-description: 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제주막 네이버 블로그 임시저장 + 인스타 릴스·스레드·유튜브 쇼츠·네이버 클립 발행을 요청할 때. 카드뉴스봇과 분리된 superabba/oneoff-publisher로 실행.
+description: (경제주막 기본, 슈퍼아빠도 가능) 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제주막 네이버 블로그 임시저장 + 인스타 릴스·스레드·유튜브 쇼츠·네이버 클립 발행을 요청할 때. 카드뉴스봇과 분리된 superabba/oneoff-publisher로 실행.
 ---
 
 # 일회성 발행 (블로그 임시저장 + 릴스·스레드·쇼츠 + 클립)
@@ -17,8 +17,8 @@ description: 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제
 - 임시저장은 상태가 `published`로 나와도(externalId가 `draft:`로 시작) 공개된 글이 아니다. "발행됐다"고 말하지 않고 글 링크를 만들어 보고하지 않는다.
 - 릴스·스레드·유튜브 쇼츠·네이버 클립은 지금처럼 공개 발행한다.
 
-사용자가 주제와 사진을 올리면, 경제주막 네이버 블로그(경제 카테고리)에 글을 임시저장하고
-같은 내용을 인스타 릴스·스레드·유튜브 쇼츠와 경제주막 네이버 클립에 올린다.
+사용자가 주제와 사진을 올리면, 네이버 블로그(경제주막 기본 · 경제 카테고리)에 글을 임시저장하고
+같은 내용을 인스타 릴스·스레드·유튜브 쇼츠와 네이버 클립에 올린다. 기본 계정은 경제주막이고, 사용자가 "슈퍼아빠로"라고 하면 슈퍼아빠 계정으로 올린다(아래 '계정 선택').
 영상에는 주제 분위기에 맞춘 배경음악을 합성해 넣는다.
 영상은 카드뉴스 스타일이 아니라 큰 글자 + 사진 카드 스타일이다.
 **디자인은 항상 사용자가 준 사진의 이미지와 같거나 비슷하게** 만든다 (사용자 요청). 사진의 배경색·강조색·글자 느낌·상품 이미지를
@@ -65,7 +65,7 @@ description: 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제
 - 광고·협찬(대가성)은 **기본적으로 없음**으로 보고 묻지 않는다. 사용자가 대가성이 있다고 말한 경우에만
   블로그 첫머리와 캡션 맨 앞에 "광고"·"협찬" 등 대가 내용을 표기하고, 클립은 `adDisclosure: true`.
 - `add_repo`로 `superabba/oneoff-publisher`를 push 권한으로 붙이고 클론한다.
-- Uplika `bridge_status`(workspaceId 경제주막)로 네이버 확장(Edge)이 켜져 있는지 본다. 꺼져 있으면 사용자 컴퓨터가
+- Uplika `bridge_status`(workspaceId = 게시물 account의 워크스페이스)로 네이버 확장(Edge)이 켜져 있는지 본다. 꺼져 있으면 사용자 컴퓨터가
   연결돼 있을 때 `start msedge`로 깨워 보고, 안 되면 "Edge를 켜야 블로그 글이 나간다"고 미리 알린다.
 
 ### 1. 사실 정리
@@ -157,7 +157,7 @@ description: 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제
     본문 원본은 원래 비율 그대로. 첫 사진이 이미 정사각형이면 이 단계는 필요 없다.
   - 만든 파일은 Read로 한 번 보고 글자가 잘리지 않았는지 확인한 뒤 올린다.
 - 사진은 data 브랜치에 먼저 push 한 뒤 raw URL(`https://raw.githubusercontent.com/superabba/oneoff-publisher/data/posts/<id>/<file>`)을
-  Uplika `media_from_url`(workspaceId 경제주막)로 올리고, 본문에 `![](media:<id>)`로 넣는다.
+  Uplika `media_from_url`(workspaceId = 게시물 account의 워크스페이스)로 올리고, 본문에 `![](media:<id>)`로 넣는다.
 - **일상 비유도 사진·화면에 없는 사실을 단정하지 않는다** (예: 유심·요금 청구 방식을 지어내 비유에 쓰지 않는다). 확실하지 않으면 쿠폰·기한 같은 일반적인 비유를 쓴다.
 - **태그·제목·키워드의 한글은 유니코드 코드값(백슬래시 u + 숫자)으로 쓰지 않고 한글 그대로 쓴다.** 코드값을 잘못 적으면 글자가 바뀐다 (실제로 '알뜰폰'이 '알뜩폰'으로 들어간 적이 있다).
   발행 직후 결과의 `options.naver_blog.tags`를 눈으로 다시 읽어 오타를 확인한다.
@@ -188,7 +188,7 @@ description: 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제
 ### 4. 숏폼 원고 (spec.json)
 `posts/<id>/spec.json`을 쓴다. 형식은 저장소 README의 'spec.json 형식', 예시는 `examples/joym-5500/spec.json`.
 - 장면 5~7개, 장면당 블록 3~5개. 첫 장면 = 가장 센 숫자/질문 (첫 프레임부터 보임).
-- 마지막 장면 = 체크리스트 + `"자세한 정리 · 네이버 블로그 '경제주막'"` (accent pill).
+- 마지막 장면 = 체크리스트 + `"자세한 정리 · 네이버 블로그 '경제주막'"` (accent pill, 경제주막일 때). 슈퍼아빠는 블로그 이름을 사용자와 정해 쓰고, 정하지 못했으면 이 줄을 빼고 체크리스트만 둔다.
 - `[ ]` 안 글자는 빨강 강조. 한 장면에 강조는 1~2곳만.
 - caption(릴스·쇼츠 설명): 2,200자·해시태그 30개 이하, 실제로는 400~600자·해시태그 10개 안팎.
   "※ 참여 전 공식 안내에서 꼭 확인하세요" 같은 단서 한 줄. (캡션·스레드도 사진을 설명하는 말투는 쓰지 않는다.)
@@ -228,8 +228,8 @@ python -m oneoff check posts/<id> && python -m oneoff preview posts/<id>
   `-f platforms=<실패한 것>`으로 다시 돌린다 (성공한 플랫폼은 자동으로 건너뜀).
 
 ### 7. 네이버 클립 (기본으로 같이 올림)
-- `list_accounts`(workspaceId 경제주막)에 `platform: naver_clip` 계정이 있는지 확인. 없으면 위 '고정값'대로 안내하고 멈춘다.
-- 영상: data 브랜치 `posts/<id>/reel.mp4`의 raw URL을 `media_from_url`(workspaceId 경제주막, aiGenerated false)로 올린다.
+- `list_accounts`(workspaceId = 게시물 account의 워크스페이스)에 `platform: naver_clip` 계정이 있는지 확인. 없으면 위 '고정값'대로 안내하고 멈춘다.
+- 영상: data 브랜치 `posts/<id>/reel.mp4`의 raw URL을 `media_from_url`(workspaceId = 게시물 account의 워크스페이스, aiGenerated false)로 올린다.
 - 설명: 스레드 글을 줄여 **설명 + 태그(#) 합계 300자 이하** (UTF-16 길이로 미리 계산). 태그는 최대 5개.
   `posts/<id>/music.json`의 `credit`이 비어 있지 않으면(CC BY 곡) 그 줄을 설명 끝에 **반드시** 넣고 그만큼 본문을 줄인다.
 - `publish`: options.naver_clip = categoryId(2단계 id, 특가·할인은 `쇼핑 › 할인정보` 등 계정의 categories에서 선택),

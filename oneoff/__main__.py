@@ -23,6 +23,7 @@ def cmd_check(a) -> int:
     s = specmod.load(Path(a.folder))
     warns = specmod.warnings(s)
     print(f"OK: {s.id} — 장면 {len(s.scenes)}개, 플랫폼 {','.join(s.platforms)}")
+    print(f"  게시 계정 {s.account} / 영상 핸들 {s.handle}")
     print(f"  캡션 {len(s.caption)}자 / 해시태그 {len(specmod.hashtags(s.caption))}개 / "
           f"스레드 {len(s.threads)}자 / 제목 {len(s.title)}자")
     mood = pick_mood(s)
@@ -73,6 +74,9 @@ def cmd_render(a) -> int:
     cmd_preview(a)
     s = specmod.load(Path(a.folder))
     video, cover, total = render_video(s, Path(a.folder))
+    # 어느 계정·핸들로 만든 영상인지 남긴다 (게시 때 계정이 바뀌었으면 다시 만들게 하려고)
+    (Path(a.folder) / "render_account.json").write_text(
+        json.dumps({"account": s.account, "handle": s.handle}, ensure_ascii=False), encoding="utf-8")
     from .frames import capture
     shots = capture(Path(a.folder))
     print(f"스레드용 장면 캡처 {len(shots)}장" if shots else "스레드용 장면 캡처 없음 — 슬라이드를 씁니다")

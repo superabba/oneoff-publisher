@@ -160,10 +160,18 @@ def load(folder: Path) -> Spec:
     if account not in ACCOUNTS:
         raise SpecError(f"account는 {'/'.join(ACCOUNTS)} 중 하나 (받은 값: {account})")
 
+    handle = str(raw.get("handle") or ACCOUNT_HANDLES[account]).strip()
+    for other, other_handle in ACCOUNT_HANDLES.items():
+        if other != account and handle.lower() == other_handle.lower():
+            raise SpecError(
+                f"account가 {account}인데 handle이 {other}의 {handle}입니다 — handle을 지우거나 "
+                f"{ACCOUNT_HANDLES[account]}로 고치세요 (영상 워터마크가 다른 계정으로 나갑니다)"
+            )
+
     return Spec(
         id=raw["id"], title=raw["title"].strip(), caption=raw["caption"].strip(),
         threads=raw["threads"].strip(), scenes=scenes, folder=folder, platforms=platforms,
-        theme=theme, handle=raw.get("handle", ACCOUNT_HANDLES[account]), account=account, music=music,
+        theme=theme, handle=handle, account=account, music=music,
         music_track=str(raw.get("music_track") or "").strip(),
         youtube_privacy=privacy, voice=str(raw.get("voice") or "ko-KR-SunHiNeural").strip(), voice_rate=rate,
     )
