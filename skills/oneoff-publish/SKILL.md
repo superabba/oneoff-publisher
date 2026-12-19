@@ -28,12 +28,33 @@ description: 주제와 사진(이벤트·특가·혜택 캡처)을 주며 경제
 **카드뉴스봇(superabba/my-site)은 쓰지도, 건드리지도 않는다.** 숏폼 게시는 전부
 `superabba/oneoff-publisher` 저장소에서 한다. 그래서 카드뉴스봇 이력 DB를 지우는 뒷정리도 필요 없다.
 
-## 고정값
+## 계정 선택 (경제주막 / 슈퍼아빠)
+
+**기본은 경제주막이다.** 사용자가 "슈퍼아빠로"라고 분명히 말했을 때만 슈퍼아빠로 올린다. 헷갈리면 올리기 전에 묻는다.
+한 게시물은 **한 계정에만** 올린다. 릴스·스레드·쇼츠(GitHub)와 블로그·클립(Uplika)을 서로 다른 계정에 섞지 않는다.
+
+| | 경제주막 (기본) | 슈퍼아빠 |
+|---|---|---|
+| `spec.json` | `account` 생략 또는 `"economypub"` | `"account": "superabba"` (핸들은 자동 `@super_abba_`) |
+| 릴스·스레드·쇼츠 | 시크릿 `IG_*`·`THREADS_*`·`YOUTUBE_*` | 시크릿 `SUPERABBA_*` (my-site `VIDEO_*` 값을 복사해 둔 것) |
+| Uplika 워크스페이스 | `ws_3a45040ee5856407` | `ws_0d7e7e8cbdfd4a1d` |
+| 네이버 블로그 | `conn_4229412d79bc99ce` (경제 `categoryId "2"`) | `conn_f86c39dd274dce44` (`zeusvigor`) — **카테고리는 사용자에게 확인**해서 고른다 |
+| 네이버 클립 | `conn_efdce3d2f5b04bc8` | `conn_c0c100b354eedfcd` (프로필 이름 '스노우볼23') |
+
+- 슈퍼아빠 값(`SUPERABBA_*`)이 비어 있으면 **경제주막 값으로 대신 올리지 않고 실패한다**(코드가 막는다). 이때는 my-site의
+  '게시 계정 시크릿 동기화'를 실행했는지 사용자에게 묻는다.
+- 슈퍼아빠 유튜브는 채널 ID(`SUPERABBA_YOUTUBE_CHANNEL_ID`)가 없으면 채널 이름이 '슈퍼아빠'인지 확인하고, 아니면 올리지 않는다.
+- 이 문서 아래의 "블로그 60일 중복 확인·하루 1편·경제 카테고리·경제주막 말투"는 **경제주막 기준**이다. 슈퍼아빠로 올릴 때는
+  중복 확인을 슈퍼아빠 블로그(`zeusvigor`) 최근 글에서 하고, 하루 편수 제한은 적용하지 않으며, 브랜드명·카테고리는 사용자와 정한다.
+- 슈퍼아빠 경로는 새로 열렸으므로 **첫 발행은 미리보기와 올릴 채널 목록을 사용자에게 보여 주고 확인받은 뒤** 진행한다.
+- 네이버 블로그는 어느 계정이든 **임시저장만** 한다.
+
+## 고정값 (경제주막)
 
 - Uplika 워크스페이스: `ws_3a45040ee5856407` (economypub = 경제주막)
 - 네이버 블로그 계정: `conn_4229412d79bc99ce`, 경제 카테고리 `categoryId: "2"`
-- 네이버 클립: `conn_efdce3d2f5b04bc8` (handle `economypub`). **경제주막 워크스페이스에 연결된 클립 계정에만** 올린다. `superabba`(슈퍼아빠) 워크스페이스의
-  클립('스노우볼23')에는 절대 올리지 않는다. 경제주막 클립이 연결돼 있지 않으면 올리지 말고
+- 네이버 클립: `conn_efdce3d2f5b04bc8` (handle `economypub`). **게시물 계정(위 '계정 선택')의 워크스페이스에 연결된 클립 계정에만** 올린다. 경제주막 글을 `superabba`(슈퍼아빠) 워크스페이스의
+  클립('스노우볼23')에 올리지 않는다. 경제주막 클립이 연결돼 있지 않으면 올리지 말고
   https://uplika.com/dashboard/connections 에서 economypub 워크스페이스에 연결하라고 안내한다.
 - 발행 저장소: `superabba/oneoff-publisher` (공개). 코드는 `main`, 게시물·결과는 `data` 브랜치 `posts/<id>/`
 - 워크플로: `.github/workflows/publish.yml` (workflow_dispatch, 입력 `post`, `action`, `platforms`)
