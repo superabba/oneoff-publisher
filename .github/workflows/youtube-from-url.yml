@@ -36,6 +36,13 @@ jobs:
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID || vars.YOUTUBE_CHANNEL_ID }}
       YOUTUBE_PRIVACY: ${{ secrets.YOUTUBE_PRIVACY || vars.YOUTUBE_PRIVACY }}
+      YOUTUBE_CATEGORY: "22"
+      # 슈퍼아빠 계정 (spec.json의 "account": "superabba"일 때 게시 코드가 씀)
+      SUPERABBA_YOUTUBE_CLIENT_ID: ${{ secrets.SUPERABBA_YOUTUBE_CLIENT_ID }}
+      SUPERABBA_YOUTUBE_CLIENT_SECRET: ${{ secrets.SUPERABBA_YOUTUBE_CLIENT_SECRET }}
+      SUPERABBA_YOUTUBE_REFRESH_TOKEN: ${{ secrets.SUPERABBA_YOUTUBE_REFRESH_TOKEN }}
+      SUPERABBA_YOUTUBE_CHANNEL_ID: ${{ secrets.SUPERABBA_YOUTUBE_CHANNEL_ID || vars.SUPERABBA_YOUTUBE_CHANNEL_ID }}
+      SUPERABBA_YOUTUBE_CHANNEL_TITLE: ${{ vars.SUPERABBA_YOUTUBE_CHANNEL_TITLE }}
       EXPECT_CHANNEL: ${{ inputs.expect_channel }}
       VIDEO_URL: ${{ inputs.video_url }}
     steps:
@@ -52,8 +59,11 @@ jobs:
           python - <<'PY'
           import os, sys
           from oneoff.youtube import YouTubePublisher
-          p = YouTubePublisher(os.environ["YOUTUBE_CLIENT_ID"], os.environ["YOUTUBE_CLIENT_SECRET"],
-                               os.environ["YOUTUBE_REFRESH_TOKEN"], "", "public")
+          e = os.environ
+          pre = "SUPERABBA_" if e["EXPECT_CHANNEL"].strip() == "슈퍼아빠" else ""
+          p = YouTubePublisher(e.get(pre + "YOUTUBE_CLIENT_ID") or e["YOUTUBE_CLIENT_ID"],
+                               e.get(pre + "YOUTUBE_CLIENT_SECRET") or e["YOUTUBE_CLIENT_SECRET"],
+                               e[pre + "YOUTUBE_REFRESH_TOKEN"], "", "public")
           cid, title = p.my_channel()
           print(f"인증된 유튜브 채널: {title} ({cid})")
           if title.strip() != os.environ["EXPECT_CHANNEL"].strip():
